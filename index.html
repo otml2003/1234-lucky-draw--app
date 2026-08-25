@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lucky Draw Web App - Prize Tiers</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --badge-bg: #3b82f6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 2.5rem;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    header p {
+      color: var(--text-muted);
+    }
+
+    .container {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 24px;
+      width: 100%;
+      max-width: 1000px;
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel h2 {
+      font-size: 1.25rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: -8px;
+    }
+
+    select, input[type="text"], textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 0.9rem;
+    }
+
+    select:focus, input[type="text"]:focus, textarea:focus {
+      outline: 2px solid var(--accent);
+    }
+
+    textarea {
+      height: 160px;
+      resize: vertical;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    /* Main Draw Section */
+    .draw-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      position: relative;
+    }
+
+    .current-tier-tag {
+      background-color: var(--badge-bg);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      margin-bottom: 12px;
+    }
+
+    .display-box {
+      width: 100%;
+      height: 180px;
+      background-color: var(--bg);
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: var(--text);
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.2);
+      overflow: hidden;
+      text-align: center;
+      padding: 0 16px;
+    }
+
+    .draw-btn {
+      margin-top: 16px;
+      width: 100%;
+      padding: 16px;
+      font-size: 1.25rem;
+      font-weight: bold;
+      background-color: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+
+    .draw-btn:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .draw-btn:active {
+      transform: scale(0.98);
+    }
+
+    .draw-btn:disabled {
+      background-color: var(--border);
+      color: var(--text-muted);
+      cursor: not-allowed;
+    }
+
+    /* Winners Section */
+    .winners-list {
+      list-style: none;
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .winners-list li {
+      background-color: var(--bg);
+      padding: 10px 14px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.95rem;
+      border-left: 4px solid var(--accent);
+    }
+
+    .winner-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .winner-name {
+      font-weight: bold;
+      font-size: 1rem;
+    }
+
+    .prize-badge {
+      background-color: var(--border);
+      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: bold;
+    }
+
+    /* Canvas for Confetti */
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 99;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <header>
+    <h1>🎉 Lucky Draw 🎉</h1>
+    <p>Select a prize category, spin, and celebrate the winners!</p>
+  </header>
+
+  <div class="container">
+    <!-- Left Panel: Controls & Inputs -->
+    <div class="panel">
+      <h2>Prize & Setup</h2>
+      
+      <label for="prizeSelect">Select Prize Tier</label>
+      <select id="prizeSelect">
+        <option value="🥇 1st Prize">🥇 1st Prize</option>
+        <option value="🥈 2nd Prize">🥈 2nd Prize</option>
+        <option value="🥉 3rd Prize">🥉 3rd Prize</option>
+        <option value="🎁 Consolation Prize">🎁 Consolation Prize</option>
+        <option value="custom">✏️ Custom Prize...</option>
+      </select>
+
+      <div id="customPrizeWrapper" style="display: none;">
+        <label for="customPrizeInput">Custom Prize Name</label>
+        <input type="text" id="customPrizeInput" placeholder="e.g. Grand Jackpot">
+      </div>
+
+      <h2>Participants</h2>
+      <textarea id="participantsInput" placeholder="Alice&#10;Bob&#10;Charlie&#10;Diana&#10;Ethan"></textarea>
+
+      <label class="checkbox-label">
+        <input type="checkbox" id="removeWinnerCheck" checked>
+        Remove winner after draw
+      </label>
+
+      <p id="countDisplay" style="font-size: 0.85rem; color: var(--text-muted);">Total Participants: 0</p>
+    </div>
+
+    <!-- Right Panel: Display & History -->
+    <div class="panel draw-section">
+      <div class="current-tier-tag" id="currentTierTag">Drawing for: 🥇 1st Prize</div>
+      <div class="display-box" id="nameDisplay">Ready?</div>
+      <button class="draw-btn" id="drawBtn">SPIN & DRAW</button>
+
+      <div style="width: 100%; margin-top: 24px;">
+        <h2>Winners Log</h2>
+        <ul class="winners-list" id="winnersList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Web Audio API Setup
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playBeep() {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.05);
+    }
+
+    function playFanfare() {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const notes = [523.25, 659.25, 783.99, 1046.50];
+      notes.forEach((freq, index) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + index * 0.08);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime + index * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + index * 0.08 + 0.3);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + index * 0.08);
+        osc.stop(audioCtx.currentTime + index * 0.08 + 0.3);
+      });
+    }
+
+    // DOM Elements
+    const prizeSelect = document.getElementById('prizeSelect');
+    const customPrizeWrapper = document.getElementById('customPrizeWrapper');
+    const customPrizeInput = document.getElementById('customPrizeInput');
+    const currentTierTag = document.getElementById('currentTierTag');
+
+    const participantsInput = document.getElementById('participantsInput');
+    const countDisplay = document.getElementById('countDisplay');
+    const nameDisplay = document.getElementById('nameDisplay');
+    const drawBtn = document.getElementById('drawBtn');
+    const winnersList = document.getElementById('winnersList');
+    const removeWinnerCheck = document.getElementById('removeWinnerCheck');
+
+    // Handle Prize Category Changes
+    function getSelectedPrize() {
+      if (prizeSelect.value === 'custom') {
+        return customPrizeInput.value.trim() || 'Custom Prize';
+      }
+      return prizeSelect.value;
+    }
+
+    function updateTierDisplay() {
+      currentTierTag.textContent = `Drawing for: ${getSelectedPrize()}`;
+    }
+
+    prizeSelect.addEventListener('change', () => {
+      if (prizeSelect.value === 'custom') {
+        customPrizeWrapper.style.display = 'block';
+      } else {
+        customPrizeWrapper.style.display = 'none';
+      }
+      updateTierDisplay();
+    });
+
+    customPrizeInput.addEventListener('input', updateTierDisplay);
+
+    // Participant Handling
+    function getParticipants() {
+      return participantsInput.value
+        .split('\n')
+        .map(name => name.trim())
+        .filter(name => name.length > 0);
+    }
+
+    function updateCount() {
+      const list = getParticipants();
+      countDisplay.textContent = `Total Participants: ${list.length}`;
+    }
+
+    participantsInput.addEventListener('input', updateCount);
+    updateCount();
+
+    // Lucky Draw Animation & Selection
+    drawBtn.addEventListener('click', () => {
+      const participants = getParticipants();
+
+      if (participants.length === 0) {
+        alert('Please add at least one participant!');
+        return;
+      }
+
+      const currentPrize = getSelectedPrize();
+
+      drawBtn.disabled = true;
+      participantsInput.disabled = true;
+      prizeSelect.disabled = true;
+      customPrizeInput.disabled = true;
+
+      let speed = 50;
+      const duration = 3000;
+      const startTime = Date.now();
+
+      function spin() {
+        const elapsed = Date.now() - startTime;
+        const randomIndex = Math.floor(Math.random() * participants.length);
+        nameDisplay.textContent = participants[randomIndex];
+        playBeep();
+
+        if (elapsed < duration) {
+          speed = 50 + Math.pow(elapsed / duration, 3) * 250;
+          setTimeout(spin, speed);
+        } else {
+          // Winner Selected
+          const winningIndex = Math.floor(Math.random() * participants.length);
+          const winner = participants[winningIndex];
+          nameDisplay.textContent = winner;
+
+          playFanfare();
+          triggerConfetti();
+
+          // Add to Winner Log
+          const li = document.createElement('li');
+          li.innerHTML = `
+            <div class="winner-info">
+              <span class="winner-name">${winner}</span>
+            </div>
+            <span class="prize-badge">${currentPrize}</span>
+          `;
+          winnersList.prepend(li);
+
+          // Remove Winner from text list if option is checked
+          if (removeWinnerCheck.checked) {
+            participants.splice(winningIndex, 1);
+            participantsInput.value = participants.join('\n');
+            updateCount();
+          }
+
+          drawBtn.disabled = false;
+          participantsInput.disabled = false;
+          prizeSelect.disabled = false;
+          customPrizeInput.disabled = false;
+        }
+      }
+
+      spin();
+    });
+
+    // Particle Confetti
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function triggerConfetti() {
+      particles = [];
+      const colors = ['#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#8b5cf6'];
+      for (let i = 0; i < 100; i++) {
+        particles.push({
+          x: canvas.width / 2,
+          y: canvas.height / 2,
+          vx: (Math.random() - 0.5) * 12,
+          vy: (Math.random() - 0.7) * 12,
+          size: Math.random() * 8 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          gravity: 0.2,
+          opacity: 1
+        });
+      }
+      animateConfetti();
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let active = false;
+
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.opacity -= 0.015;
+
+        if (p.opacity > 0) {
+          active = true;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = Math.max(0, p.opacity);
+          ctx.fill();
+        }
+      });
+
+      if (active) {
+        requestAnimationFrame(animateConfetti);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+  </script>
+</body>
+</html>
